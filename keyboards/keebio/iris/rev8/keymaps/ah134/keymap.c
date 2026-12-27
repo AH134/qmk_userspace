@@ -3,6 +3,7 @@
 #include "keycodes.h"
 #include "quantum_keycodes.h"
 #include "rgb_matrix.h"
+#include <string.h>
 #include QMK_KEYBOARD_H
 #include "layers.h"
 #include "custom_keycodes.h"
@@ -129,4 +130,25 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
             break;
     }
     return true;
+}
+
+/*
+READ: https://docs.qmk.fm/features/rawhid
+
+The data pointer receives a 33 byte payload.
+Byte 0 is the specified command eg. 0x01.
+Byte 1 onwards are UTF8 profile names such as "game" or "base" followed by 0 padding.
+
+This function is created for an small application that switches the profile based on the focused window.
+*/
+void raw_hid_receive(uint8_t *data, uint8_t length) {
+    if (length < 6 || data[0] != 0x01) {
+        return;
+    }
+
+    if (memcmp(&data[1], "game", sizeof("game")) == 0) {
+        layer_move(GAMING);
+    } else if (memcmp(&data[1], "base", sizeof("base")) == 0) {
+        layer_move(QWERTY);
+    }
 }
